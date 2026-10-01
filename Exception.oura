@@ -1,7 +1,7 @@
 use (CatchStack, CatchLookUp) mod ABI.Core
 
-Exceptional(E : Any) => proto E # CatchStack
-Unexpected(E : Any) => proto E # CatchLookUp
+Exceptional(E : Any) => proto E ::CatchStack
+Unexpected(E : Any) => proto E ::CatchLookUp
 
 DivByZero = Exceptional'class
 

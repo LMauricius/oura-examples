@@ -15,7 +15,7 @@ DoublyLinkedList = proto Listable & (
             }
 
             items() => Generator'Item {
-                cur! = @head'self
+                cur! = @head'self #self
 
                 while use @ListNode'cur {
                     over value'cur
@@ -45,7 +45,7 @@ DoublyLinkedList = proto Listable & (
                 }
             }
 
-            pop() where head'self is not None => Item {
+            pop() if head'self is not None => Item {
                 ret = rel value'tail'self
                 
                 if secondToLast = @ListNode'prev'tail'self {
@@ -76,12 +76,12 @@ DoublyLinkedList = proto Listable & (
             }
         }
     ) & struct _(
-        head : ListNode from rel this | None
-        tail : ListNode from head | None
+        head : ListNode #rel this | None
+        tail : ListNode #head | None
 
         ListNode = proto struct(
             value: Item
-            prev: ListNode from (head & not next) | None
-            next: ListNode from rel this | None
+            prev: ListNode #(head & not next) | None
+            next: ListNode #rel this | None
         )
     )
