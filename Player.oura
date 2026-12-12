@@ -30,6 +30,6 @@ action(myPlayer! : Player, otherPlayer! : Player) => {
 
     /*
     LONGER: attack(attacker = myPlayer!, target = otherPlayer!)
-    EXPLICIT: (myPlayer! = attacker, otherPlayer! = target) = attack(attacker = rel myPlayer, target = rel otherPlayer)
+    EXPLICIT: (myPlayer! = attacker, otherPlayer! = target) = attack(attacker = own myPlayer, target = own otherPlayer)
     **/
 }

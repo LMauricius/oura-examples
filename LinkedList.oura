@@ -1,6 +1,6 @@
 use Listable mod Core
 
-LinkedList = proto Listable & (
+LinkedList = proto Listable & interf (
         Item : proto Any
         
         given use self {
@@ -17,7 +17,7 @@ LinkedList = proto Listable & (
             items() => Generator'Item {
                 cur! = @head'self
 
-                while use @cur as ListNode {
+                while use @cur as @ListNode {
                     over value'cur
                     cur! = @next'cur
                 }
@@ -27,24 +27,24 @@ LinkedList = proto Listable & (
         given use self! {
             push_front(value : Item) => {
                 head'self! = ListNode(
-                    use rel value
-                    next = rel head'self
+                    use own value
+                    next = own head'self
                 )
             }
 
             pop_front() where head'self is not None => Item {
-                ret = rel value'head'self
-                next = rel next'head'self
-                head'self! = rel next
+                ret = own value'head'self
+                next = own next'head'self
+                head'self! = own next
 
                 out ret
             }
         }
-    ) & struct _(
-        self = this
-        head : ListNode from rel this | None
+    ) & struct (
+        _self = this
+        _head : ListNode from own this | None
 
-        ListNode = proto struct(
+        _ListNode = proto struct(
             self = this
 
             value: Item

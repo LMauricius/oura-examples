@@ -19,13 +19,6 @@ Block = proto struct(
     item(use self, index : Index) => item(data'self, index) from self
     items(use self from(out)) => items'data'self
 
-    /**** Lifetime *************************************************************************/
-
-    /* Runs where a binding dies unmoved; a `rel` use suppresses it **/
-    operator rel(use self!) => {
-        free(rel data'self)
-    }
-
     /**** Internal data *********************************************************************/
 
     _data : Buffer'Item
@@ -44,7 +37,7 @@ operator new Block(Item : proto Any, capacity : Count) => Block & (
 **/
 resized(block from(out), newCapacity : Count) => Block'Item'block {
     grown = Block(Item'block, newCapacity)
-    items(data'grown!, range(0, capacity'block)) = rel items'block
+    items(data'grown!, range(0, capacity'block)) = own items'block
     out grown
 }
 
@@ -69,15 +62,15 @@ scene() => {
     a = Block(Byte, 16)
 
     b = a                       /*/ a copy — two blocks, so two teardowns
-    c = rel a                   /*/ a move — `a` is gone, and only one teardown runs
+    c = own a                   /*/ a move — `a` is gone, and only one teardown runs
 
     view = items'c              /*/ borrowed; anchored from c by items(use self from(out))
 
-    big = resized(rel c, 64)    /*/ c is gone, and view with it
+    big = resized(own c, 64)    /*/ c is gone, and view with it
     /*/ item(view, 0) here is rejected — view was anchored from c
 
-    surface = Surface(8, 8, rel big)
+    surface = Surface(8, 8, own big)
     /*/ the storage big named is pixels'surface now
 
-    /*/ b and surface die here, unmoved, so operator rel runs from each
+    /*/ b and surface die here, unmoved
 }

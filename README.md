@@ -50,7 +50,7 @@ it is given:
 
 ```oura
 count(use self)                        /*/ imported, read-only
-operator rel(use self!)                /*/ imported, read-modify-write
+operator item=(use self!, …)           /*/ imported, read-modify-write
 hurt(targetPlayer! : Player, …)        /*/ fresh name, read-modify-write
 resized(block from(out), …)            /*/ fresh name, consumed
 ```
@@ -216,7 +216,7 @@ callee writes:
 
 ```oura
 item(data'self!, index) = value       /*/ operator item=(use self!, …)
-items(data'grown!, range(0, n)) = rel items'block
+items(data'grown!, range(0, n)) = own items'block
 hurt(target!, strength'attacker)
 ```
 
@@ -224,7 +224,7 @@ hurt(target!, strength'attacker)
 rather than the name it touches: `count'self! + 1` marks `count'self`, not `self`. That is the form
 every field write above uses, which is why none of them carries a marker deeper in the path.
 
-An unmarked `=` is therefore always a binding, never a write. `oldItems = rel data'self` binds a
+An unmarked `=` is therefore always a binding, never a write. `oldItems = own data'self` binds a
 new name, and a binding declared with a trait and filled once on each path afterwards is still a
 binding, so `Bounds.sum2Items` leaves both of its `res = …` unmarked:
 
@@ -297,15 +297,15 @@ returned value, which is what the next section is built from.
 Copying is the default. A parameter consumes the value it is given, but what the caller hands
 over is a copy, so the caller's binding survives the call untouched.
 
-`rel` (release) marks an expression whose value is destroyed where it is used, handing the storage over
+`own` marks an expression whose value is destroyed where it is used, handing the storage over
 instead of duplicating it. It is an elision marker rather than a safety mechanism, and it plays
 the same role for destruction that `!` plays for read-modify-write — it appears only at use
 sites, never in a declaration:
 
 ```oura
 b = a                       /*/ a copy — two blocks, so two teardowns
-c = rel a                   /*/ a move — `a` is gone, and only one teardown runs
-big = resized(rel c, 64)
+c = own a                   /*/ a move — `a` is gone, and only one teardown runs
+big = resized(own c, 64)
 ```
 
 `@` is the third answer, and it aliases: the binding refers to a value owned somewhere else
@@ -316,7 +316,7 @@ _tail : @ListNode from head'self | None   /*/ the field refers, it does not own
 cur! : ListNode = @head'self              /*/ the binding aliases, it does not copy
 ```
 
-So `b = a` copies, `c = rel a` moves and `cur! = @head'self` aliases. The three are told apart where
+So `b = a` copies, `c = own a` moves and `cur! = @head'self` aliases. The three are told apart where
 the value arrives, rather than from the declaration alone.
 
 `from` is the counterpart, and appears only in declarations. It is what lets a value outlive the
@@ -334,18 +334,9 @@ willing to give up. Between them, handing out a raw buffer is checked rather tha
 `SmallStack` marks every point where it does so:
 
 ```oura
-oldItems = rel data'self
+oldItems = own data'self
 count'self! + 1 /*/ invalidates data'self
-data'self! = concat[rel oldItems, [value]]
-```
-
-`operator rel` is teardown, named after the use-site marker in the same way `operator item=` is
-named after `item(x!) = v`. It runs where a binding dies unmoved, and a `rel` use suppresses it:
-
-```oura
-operator rel(use self!) => {
-    free(rel data'self)
-}
+data'self! = concat[own oldItems, [value]]
 ```
 
 ## The two arrows
@@ -389,7 +380,6 @@ A body in braces returns with `out`, and may name its result trait first
 follows is the syntax it answers to:
 
 ```oura
-operator rel(use self!) => { … }                                   /*/ rel x
 operator item=(use self!, index : Index, value : Item) => : None   /*/ item(x!, i) = v
 operator new SmallStack(list : Listable) => …                      /*/ SmallStack'list
 ```
@@ -438,7 +428,7 @@ examples mark those points explicitly:
 
 ```oura
 count'self! + 1 /*/ invalidates data'self
-data'self! = concat[rel oldItems, [value]]
+data'self! = concat[own oldItems, [value]]
 ```
 
 **Error representation is an ABI parameter.** Errors are ordinary union returns (`Int32|OutOfBoundsError`),
@@ -463,9 +453,9 @@ syntax changing.
 
 - `as` operand order: the value is from the left here, but a catch-style binding would want the
   trait there instead (`else Exception as e`)
-- Precedence of `rel` beside `'`: the examples write `rel data'self`, leaving `Array'rel data'self` unsettled
+- Precedence of `own` beside `'`: the examples write `own data'self`, leaving `Array'own data'self` unsettled
 - Copying: whether the deep copy of a struct that owns storage is automatic, or a hook such as `operator new Block(Block)`
-- Partial moves: `SmallStack.pop` moves a prefix out of the buffer and drops the rest, so one `rel` covers two fates
+- Partial moves: `SmallStack.pop` moves a prefix out of the buffer and drops the rest, so one `own` covers two fates
 - `ex to` checking rules: what a listed writer is permitted to do, and how a listed field's untracked reference is verified
 - Which mention carries `!` in a field write: the tail of the chain (`data'self!`, as written
   throughout) or the field that actually changes (`data!'self`), given that an indexed write marks

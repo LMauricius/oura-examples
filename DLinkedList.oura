@@ -1,6 +1,6 @@
 use Listable mod Core
 
-DoublyLinkedList = proto Listable & (
+DoublyLinkedList = proto Listable & interf (
         Item : proto Any
         
         given use self {
@@ -28,7 +28,7 @@ DoublyLinkedList = proto Listable & (
             push(value : Item) => {
                 if use tail'self as ListNode {
                     next'tail! = ListNode( 
-                        use rel value
+                        use own value
                         prev = @tail
                         next = None
                     )
@@ -36,7 +36,7 @@ DoublyLinkedList = proto Listable & (
                     tail! = @next'tail
                 } else {
                     head'self = ListNode(
-                        use rel value
+                        use own value
                         prev = None
                         next = None
                     )
@@ -46,7 +46,7 @@ DoublyLinkedList = proto Listable & (
             }
 
             pop() if head'self is not None => Item {
-                ret = rel value'tail'self
+                ret = own value'tail'self
                 
                 if secondToLast = @ListNode'prev'tail'self {
                     next'secondToLast! = None
@@ -60,26 +60,26 @@ DoublyLinkedList = proto Listable & (
 
             push_front(value : Item) => {
                 head'self! = ListNode(
-                    use rel value
+                    use own value
                     prev = None
-                    next = rel head'self
+                    next = own head'self
                 )
             }
 
             pop_front() if head'self is not None => Item {
-                ret = rel value'head'self
-                next = rel next'head'self
-                head'self! = rel next
+                ret = own value'head'self
+                next = own next'head'self
+                head'self! = own next
                 prev'head! = None
 
                 out ret
             }
         }
-    ) & struct _(
-        head : ListNode #rel this | None
-        tail : ListNode #head | None
+    ) & struct (
+        _head : ListNode #own this | None
+        _tail : ListNode #head | None
 
-        ListNode = proto struct(
+        _ListNode = proto struct(
             value: Item
             prev: ListNode #(head & not next) | None
             next: ListNode #rel this | None

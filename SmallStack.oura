@@ -18,13 +18,13 @@ _PreallocBuffer = proto Listable & (
     ) & (
         given use self! {
             append(items : Listable'Item where count'this <= freeCount'self) => {
-                oldItems = rel filledItems'self
+                oldItems = own filledItems'self
                 count'self! +count'items
                 filledItems'self! = concat(oldItems, items)
             }
 
             remove(count : Unsigned64 where this <= count'self) => {
-                oldItems = items(rel filledItems'self, count'self - count)
+                oldItems = items(own filledItems'self, count'self - count)
                 count'self! -count
                 filledItems'self! = oldItems
             }
@@ -88,17 +88,17 @@ SmallStack = proto AnyStack & struct(
         push(value : Item'self) => {
             ensureCapacity(self!, count'self + 1)
 
-            oldItems = rel data'self
+            oldItems = own data'self
             count'self! + 1 /*/ invalidates data'self
-            data'self! = concat[rel oldItems, [value]]
+            data'self! = concat[own oldItems, [value]]
         }
 
         pop => Item {
             ret = item(data'self, count'self - 1) /*/ copied out before the buffer goes
 
-            oldItems = Array'items(rel data'self, range(0, count'self - 1))
+            oldItems = Array'items(own data'self, range(0, count'self - 1))
             count'self! -1 /*/ invalidates data'self
-            data'self! = rel oldItems
+            data'self! = own oldItems
 
             out ret
         }
@@ -106,9 +106,9 @@ SmallStack = proto AnyStack & struct(
         concat(lists : Listable'Listable'Item) => {
             newValuesCount = sum[count'list for list in lists]
 
-            oldItems = rel data'self
+            oldItems = own data'self
             count'self! + newValuesCount /*/ invalidates data'self
-            data'self! = concat[rel oldItems, l for l in lists]
+            data'self! = concat[own oldItems, l for l in lists]
         }
     }
 
@@ -119,7 +119,7 @@ SmallStack = proto AnyStack & struct(
     _OptiBuffer = (
         proto struct
         PreallocBuffer(Item, SMALL_COUNT) if self is UsingSmall
-        else (PreallocBuffer(Item, capacity) from rel this)
+        else (PreallocBuffer(Item, capacity) from own this)
     )
 
     _items : OptiBuffer
@@ -130,9 +130,9 @@ SmallStack = proto AnyStack & struct(
     **/
     _ensureCapacity(use self!, minCapacity : Unsigned64 where this <= count'self) => {
         if capacity'self < minCapacity {
-            oldItems = rel data'self
+            oldItems = own data'self
             capacity'self! = minCapacity
-            items'self! = rel oldItems
+            items'self! = own oldItems
         }
     }
 )
