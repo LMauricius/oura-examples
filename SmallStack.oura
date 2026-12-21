@@ -54,7 +54,7 @@ AnyStack = proto Listable & (
     given use self! {
         push(value : Item'self) => : None
         pop where self is non'Empty => : Item
-        operator item=(index : Index, value : Item) => : None
+        item_=_(index : Index, value : Item) => : None
         concat(lists : Listable'Listable'Item) => : None
     }
 )
@@ -81,7 +81,7 @@ SmallStack = proto AnyStack & struct(
     }
     
     given use self! {
-        operator item=(index : Index, value : Item) => {
+        item_=_(index : Index, value : Item) => {
             item(data'self!, index) = value
         }
 
@@ -139,16 +139,16 @@ SmallStack = proto AnyStack & struct(
 
 DEFAULT_SMALL_COUNT = Count'16
 
-operator new SmallStack(Item : proto Any) => proto SmallStack(Item, DEFAULT_SMALL_COUNT)
+SmallStack_(Item : proto Any) => proto SmallStack(Item, DEFAULT_SMALL_COUNT)
 
-operator new SmallStack(Item : proto Any, SMALL_COUNT : Count) => proto SmallStack(
+SmallStack_(Item : proto Any, SMALL_COUNT : Count) => proto SmallStack(
     use proto Item
     use SMALL_COUNT
 )
 
-operator new SmallStack(list : Listable) => SmallStack(list, DEFAULT_SMALL_COUNT)
+SmallStack_(list : Listable) => SmallStack(list, DEFAULT_SMALL_COUNT)
 
-operator new SmallStack(list : Listable, SMALL_COUNT : Count) => SmallStack & (
+SmallStack_(list : Listable, SMALL_COUNT : Count) => SmallStack & (
     Item = proto Item'list
     use SMALL_COUNT
     count = count'list
